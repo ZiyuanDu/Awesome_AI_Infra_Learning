@@ -6,23 +6,6 @@ import torch
 from torch.utils.cpp_extension import load_inline
 
 
-cuda = Path(__file__).with_name("solve.cu").read_text() + r"""
-void run(torch::Tensor params, torch::Tensor grad, torch::Tensor m, torch::Tensor v,
-         float lr, float beta1, float beta2, float eps, float decay, int t) {
-    solve(params.data_ptr<float>(), grad.data_ptr<float>(), m.data_ptr<float>(),
-          v.data_ptr<float>(), params.numel(), lr, beta1, beta2, eps, decay, t);
-}
-"""
-custom = load_inline(
-    name="custom_fused_adamw",
-    cpp_sources="""void run(torch::Tensor, torch::Tensor, torch::Tensor, torch::Tensor,
-                            float, float, float, float, float, int);""",
-    cuda_sources=cuda,
-    functions="run",
-    extra_cuda_cflags=["-O3"],
-).run
-
-
 def manual_step(params, grad, m, v, lr, beta1, beta2, eps, decay, t):
     params.mul_(1 - lr * decay)
     m.lerp_(grad, 1 - beta1)
@@ -33,19 +16,42 @@ def manual_step(params, grad, m, v, lr, beta1, beta2, eps, decay, t):
 
 
 def time_step(step, reset, warmup=3, repeats=15):
-    start, end = (torch.cuda.Event(enable_timing=True) for _ in range(2))
-    times = []
-    for _ in range(warmup + repeats):
+    for _ in range(warmup):
+        reset()
+        step()
+
+    events = [
+        (torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True))
+        for _ in range(repeats)
+    ]
+    for start, end in events:
         reset()
         start.record()
         step()
         end.record()
-        end.synchronize()
-        times.append(start.elapsed_time(end))
-    return median(times[warmup:]) * 1000
+    events[-1][1].synchronize()
+    return median(start.elapsed_time(end) for start, end in events) * 1000
 
 
 if __name__ == "__main__":
+    if not torch.cuda.is_available():
+        raise SystemExit("A CUDA GPU is required to run this benchmark.")
+
+    custom = load_inline(
+        name="custom_fused_adamw",
+        cpp_sources=r"""
+void solve(float*, const float*, float*, float*, int, float, float, float, float, float, int);
+
+void run(torch::Tensor params, torch::Tensor grad, torch::Tensor m, torch::Tensor v,
+         float lr, float beta1, float beta2, float eps, float decay, int t) {
+    solve(params.data_ptr<float>(), grad.data_ptr<float>(), m.data_ptr<float>(),
+          v.data_ptr<float>(), params.numel(), lr, beta1, beta2, eps, decay, t);
+}
+""",
+        cuda_sources=Path(__file__).with_name("solve.cu").read_text(),
+        functions="run",
+        extra_cuda_cflags=["-O3"],
+    ).run
     torch.manual_seed(42)
     n, t = 2**24, 1000
     lr, beta1, beta2, eps, decay = 0.1, 0.9, 0.999, 1e-8, 0.01

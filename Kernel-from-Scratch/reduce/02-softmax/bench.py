@@ -29,7 +29,7 @@ custom = load_inline(
 
 if __name__ == "__main__":
     torch.manual_seed(0)
-    sizes = sorted({1, 3, 500000} | {(1 << p) + d for p in range(5, 19) for d in (-1, 0, 1)})
+    sizes = sorted({1, 3, 24575, 24576, 24577, 500000} | {(1 << p) + d for p in range(5, 19) for d in (-1, 0, 1)})
     for N in sizes:
         for offset in range(4):
             x = torch.randn(N + 3, device="cuda")[offset:offset+N]
@@ -42,7 +42,7 @@ if __name__ == "__main__":
                 assert (storage[:shift] == -1234).all() and (storage[shift+N:] == -1234).all()
     print(f"Correctness: {16*len(sizes)} checks passed; {torch.cuda.get_device_name()}")
     print(f"{'N':>8} {'CUDA us':>10} {'Torch us':>10} {'speedup':>9}")
-    for N in [32, 1024, 4096, 8192, 16384, 16385, 65536, 500000]:
+    for N in [32, 1024, 4096, 8192, 16384, 16385, 24576, 24577, 65536, 500000]:
         x = torch.empty(N, device="cuda").uniform_(-10, 10)
         y = torch.empty_like(x)
         methods = {"cuda": lambda: custom(x, y), "torch": lambda: torch.softmax(x, 0, out=y)}

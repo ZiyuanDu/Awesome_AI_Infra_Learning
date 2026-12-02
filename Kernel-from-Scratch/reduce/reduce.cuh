@@ -2,37 +2,54 @@
 #include <cuda_runtime.h>
 #include <math_constants.h>
 
-// All 32 lanes participate; every lane receives the result.
-template <bool MAXIMUM>
-__device__ __forceinline__ float warp_reduce(float value) {
+
+namespace reduce_detail {
+
+struct Sum {
+    __device__ float operator()(float a, float b) const { return a + b; }
+};
+
+struct Max {
+    __device__ float operator()(float a, float b) const { return fmaxf(a, b); }
+};
+
+template <typename Combine>
+__device__ __forceinline__ float warp_reduce(float value, Combine combine) {
     #pragma unroll
-    for (int offset = 16; offset; offset >>= 1) {
-        float other = __shfl_xor_sync(0xffffffff, value, offset);
-        value = MAXIMUM ? fmaxf(value, other) : value + other;
+    for (int offset = 16; offset > 0; offset >>= 1) {
+        value = combine(value, __shfl_xor_sync(0xffffffffu, value, offset));
     }
     return value;
 }
 
-// Use a 1D block with 32, 64, ..., 1024 threads. All threads must call this.
-template <bool MAXIMUM>
-__device__ __forceinline__ float block_reduce(float value) {
-    __shared__ float partial[32];
-    int lane = threadIdx.x & 31, warp = threadIdx.x >> 5;
-    value = warp_reduce<MAXIMUM>(value);
+template <typename Combine>
+__device__ __forceinline__ float block_reduce(float value, float identity, Combine combine) {
+    value = warp_reduce(value, combine);
     if (blockDim.x == 32) return value;
-    if (lane == 0) partial[warp] = value;
+
+    __shared__ float warp_totals[32];
+    __shared__ float block_total;
+    const int lane = threadIdx.x % 32;
+    const int warp = threadIdx.x / 32;
+    if (lane == 0) warp_totals[warp] = value;
     __syncthreads();
-    float identity = MAXIMUM ? -CUDART_INF_F : 0.0f;
-    value = lane < blockDim.x / 32 ? partial[lane] : identity;
-    value = warp_reduce<MAXIMUM>(value);
-    __syncthreads();  // Safe to reuse partial in the next reduction.
-    return value;
+
+    if (warp == 0) {
+        const float partial = lane < blockDim.x / 32 ? warp_totals[lane] : identity;
+        const float total = warp_reduce(partial, combine);
+        if (lane == 0) block_total = total;
+    }
+    __syncthreads();
+    return block_total;
 }
 
+}  // namespace reduce_detail
+
+// Every thread receives the FP32 block result.
 __device__ __forceinline__ float block_sum(float value) {
-    return block_reduce<false>(value);
+    return reduce_detail::block_reduce(value, 0.0f, reduce_detail::Sum{});
 }
 
 __device__ __forceinline__ float block_max(float value) {
-    return block_reduce<true>(value);
+    return reduce_detail::block_reduce(value, -CUDART_INF_F, reduce_detail::Max{});
 }
