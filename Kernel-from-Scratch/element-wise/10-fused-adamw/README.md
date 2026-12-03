@@ -1,23 +1,45 @@
-# Fused AdamW / 融合优化器更新
+# Fused AdamW
+> 难度中等 |  [官方题目与参考](https://github.com/AlphaGPU/leetgpu-challenges/tree/main/challenges/medium/127_fused_adamw)
 
-**LeetGPU Medium** · **专项练习** · [官方题目与参考](https://github.com/AlphaGPU/leetgpu-challenges/tree/main/challenges/medium/127_fused_adamw)
 
-给定长度为 `N` 的参数 `params`、梯度 `grad`、一阶矩 `m` 和二阶矩 `v`，在一个 GPU kernel 中完成第 `t` 步 AdamW 更新。将结果写回 `params`、`m` 和 `v`，`grad` 只读。
+## 题目
+给定长度为 N 的参数 `params`、梯度 `grad`、一阶矩 `m` 和二阶矩 `v`。   
+完成第 `t` 步 AdamW 更新并将结果写回，其中 `grad` 只读。
 
-对于每个下标 `i`，设 $\theta$、$g$、$m$、$v$ 为四个数组在该位置的输入值。$\eta$、$\lambda$、$\beta_1$、$\beta_2$、$\epsilon$ 分别对应 `lr`、`weight_decay`、`beta1`、`beta2`、`eps`。
 
+- $\eta$ 表示学习率 `lr`
+- $\lambda$、权重衰减的正则化方案`weight_decay`，防止模型过拟合
+- $\beta_1$ 表示一阶矩的指数移动平均衰减率，控制历史梯度方向，通常为0.9
+- $\beta_2$ 表示二阶矩的指数移动平均衰减率，控制历史梯度的自适应步长，通常为0.999
+- $\epsilon$ 表示防止误差项
+
+**权重衰减**: 
 $$
-\begin{aligned}
-\theta_\mathrm{decay} &= \theta(1-\eta\lambda) \\
-m' &= \beta_1m + (1-\beta_1)g \\
-v' &= \beta_2v + (1-\beta_2)g^2 \\
-\hat m &= \frac{m'}{1-\beta_1^t}, \qquad
-\hat v = \frac{v'}{1-\beta_2^t} \\
-\theta' &= \theta_\mathrm{decay} - \eta\frac{\hat m}{\sqrt{\hat v}+\epsilon}
-\end{aligned}
+\theta_{\mathrm{decay}} = \theta (1 - \eta \lambda)
 $$
 
-权重衰减直接作用于原参数。写回的三个值是 $\theta'$、$m'$、$v'$。偏差校正后的 $\hat m$、$\hat v$ 用于计算本轮步长。
+**更新一阶矩与二阶矩**: 
+$$
+m' = \beta_1 m + (1 - \beta_1) g
+$$
+$$
+v' = \beta_2 v + (1 - \beta_2) g^2
+$$
+
+**偏差校正**: 
+$$
+\hat{m} = \frac{m'}{1 - \beta_1^t}, \qquad \hat{v} = \frac{v'}{1 - \beta_2^t}
+$$
+
+**更新参数**: 
+$$
+\theta' = \theta_{\mathrm{decay}} - \eta \frac{\hat{m}}{\sqrt{\hat{v}} + \epsilon}
+$$
+
+> 注意：权重衰减直接作用在参数 $\theta$上；最终写回到显存的是 $\theta'$ 以及校正前的 $m' ,v'$. 其中$\hat{m}\hat{v}$是临时值，不需要保存。
+
+
+
 
 ## 示例
 
@@ -35,17 +57,19 @@ lr = 0.25, beta1 = 0.5, beta2 = 0.5, eps = 1e-8, weight_decay = 0.2
 params ≈ [1.65], m = [1.0], v = [2.0]
 ```
 
-![单个参数的 AdamW 更新。参数 2 先乘 0.95 得到 1.9。梯度 2 更新两阶矩，再算出约 0.25 的步长。最终写回参数约 1.65、一阶矩 1、二阶矩 2。](./fused-adamw-step.svg)
-
-权重衰减得到 $2 \times 0.95 = 1.9$。此时两个偏差校正分母都是 $0.5$，所以 $\hat m = 2$、$\hat v = 4$，参数再减去约 $0.25$。图中的浅蓝色框表示三个写回值。
 
 ## 约束
 
-- `1 <= N <= 16,777,216`，`1 <= t <= 100,000`。
-- `-10 <= params[i], grad[i] <= 10`，`v[i] >= 0`。
-- `0 < lr <= 1`，`0 <= beta1, beta2 < 1`，`0 <= weight_decay <= 1`，`1e-12 <= eps <= 1e-2`。
-- 四个数组均为 `float32`，由调用方分配在 GPU 上，连续存储且互不重叠。
+- `1 <= N <= 16,777,216`，`1 <= t <= 100,000`
+- `-10 <= params[i], grad[i] <= 10`
+- `v[i] >= 0`
+- `0 < lr <= 1`
+- `0 <= beta1, beta2 < 1`
+- `0 <= weight_decay <= 1`
+- `1e-12 <= eps <= 1e-2`
 - 官方计时规模为 `N = 16,777,216`，`t = 1,000`。
+
+四个数组均为 `float32`，由调用方分配在 GPU 上，连续存储且互不重叠。
 
 ## 接口
 
@@ -65,10 +89,30 @@ void solve(
 );
 ```
 
-## Benchmark
 
-在官方尺寸上对比自写 CUDA、`torch.optim.AdamW(fused=True)` 和手写 PyTorch 张量运算。三种实现从相同的状态执行第 `1000` 步，先核对 `params`、`m`、`v`，再用 CUDA event 测量单步耗时并取中位数。每次计时前恢复初始状态。
+## 实战
 
-```bash
-python Kernel-from-Scratch/element-wise/10-fused-adamw/bench.py
-```
+注意到：
+
+- $1 - \eta\lambda$、$1 - \beta_1^t$、$1 - \beta_2^t$ 只和步数 $t$ 有关，与元素下标 `i` 无关。如果放进 Kernel 中会让每个线程都重复算一遍开销很大的 `pow`。
+- 哪怕把校正因子提前算好，直接算 $\hat{m}$、$\hat{v}$ 和最终步长，每个元素依然要做 **3 次除法**。
+
+
+
+如果令 $b_1 = 1 - \beta_1^t$，$b_2 = 1 - \beta_2^t$，将 $\hat{m} = \frac{m'}{b_1}$ 和 $\hat{v} = \frac{v'}{b_2}$ 代入更新项，把 $b_1$ 乘进分母：
+
+$$
+\eta \frac{\hat{m}}{\sqrt{\hat{v}} + \epsilon}
+= \eta \frac{m' / b_1}{\sqrt{v' / b_2} + \epsilon}
+= \frac{\eta m'}{\dfrac{b_1}{\sqrt{b_2}} \sqrt{v'} + b_1 \epsilon}
+$$
+
+可以看到在启动 Kernel 前，如果先在 CPU 端一次性算出三个常量传进去：
+
+- `decay_factor` $= 1 - \eta\lambda$
+- `denom_scale` $= \dfrac{b_1}{\sqrt{b_2}}$
+- `scaled_eps` $= b_1 \epsilon$
+
+
+则最终实际上Kernel本身的除法压力会小很多。每个元素的浮点除法从 3 次降到了 1 次。
+
