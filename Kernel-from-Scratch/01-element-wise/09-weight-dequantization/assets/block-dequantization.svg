@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 524 198" width="524" height="198">
+  <defs>
+    <g id="block-grid" fill="none">
+      <path d="M36 0v144 M108 0v144 M0 36h144 M0 108h144" stroke="#cbd5e1"/>
+      <path d="M72 0v144 M0 72h144" stroke="#64748b" stroke-width="1.5"/>
+      <rect width="144" height="144" stroke="#64748b" stroke-width="1.5"/>
+    </g>
+  </defs>
+
+  <rect width="524" height="198" fill="#fff"/>
+
+  <g fill="#172033" font-family="sans-serif" font-size="18" text-anchor="middle" dominant-baseline="central">
+    <g font-size="20" font-weight="600">
+      <text x="84" y="23">X</text>
+      <text x="262" y="53">S</text>
+      <text x="440" y="23">Y</text>
+    </g>
+
+    <g transform="translate(12 42)">
+      <rect x="72" y="72" width="72" height="72" fill="#dbeafe"/>
+      <use href="#block-grid"/>
+      <text x="18" y="18">10</text><text x="54" y="18">10</text><text x="90" y="18">20</text><text x="126" y="18">20</text>
+      <text x="18" y="54">10</text><text x="54" y="54">10</text><text x="90" y="54">20</text><text x="126" y="54">20</text>
+      <text x="18" y="90">30</text><text x="54" y="90">30</text><text x="90" y="90">40</text><text x="126" y="90">40</text>
+      <text x="18" y="126">30</text><text x="54" y="126">30</text><text x="90" y="126">40</text><text x="126" y="126">40</text>
+    </g>
+
+    <text x="188" y="114" font-size="24">×</text>
+
+    <g transform="translate(220 72)">
+      <rect x="42" y="42" width="42" height="42" fill="#dbeafe"/>
+      <path d="M42 0v84 M0 42h84" fill="none" stroke="#64748b" stroke-width="1.5"/>
+      <rect width="84" height="84" fill="none" stroke="#64748b" stroke-width="1.5"/>
+      <text x="21" y="21">0.1</text><text x="63" y="21">0.2</text>
+      <text x="21" y="63">0.3</text><text x="63" y="63">0.4</text>
+    </g>
+
+    <text x="336" y="114" font-size="24">→</text>
+
+    <g transform="translate(368 42)">
+      <rect x="72" y="72" width="72" height="72" fill="#dbeafe"/>
+      <use href="#block-grid"/>
+      <text x="18" y="18">1</text><text x="54" y="18">1</text><text x="90" y="18">4</text><text x="126" y="18">4</text>
+      <text x="18" y="54">1</text><text x="54" y="54">1</text><text x="90" y="54">4</text><text x="126" y="54">4</text>
+      <text x="18" y="90">9</text><text x="54" y="90">9</text><text x="90" y="90">16</text><text x="126" y="90">16</text>
+      <text x="18" y="126">9</text><text x="54" y="126">9</text><text x="90" y="126">16</text><text x="126" y="126">16</text>
+    </g>
+  </g>
+</svg>

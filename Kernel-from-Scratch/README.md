@@ -28,18 +28,16 @@ CUDA 算子练习，共 **53 个题目 / 版本目录**，按计算方式分为 
 | Weight Dequantization / 分块反量化 | [element-wise/09-weight-dequantization](element-wise/09-weight-dequantization/README.md) | 专项 |
 | Fused AdamW / 融合优化器更新 | [element-wise/10-fused-adamw](element-wise/10-fused-adamw/README.md) | 专项 |
 
-### [Reduce / 归约与扫描](reduce/README.md)
+### [Reduce / 归约](02-reduce/README.md)
 
 | 题目 | 目录 | 层级 |
 |---|---|---|
-| Reduction | [reduce/01-reduction](reduce/01-reduction/README.md) | 基础 |
-| Softmax | [reduce/02-softmax](reduce/02-softmax/README.md) | 基础 |
-| Prefix Sum | [reduce/03-prefix-sum](reduce/03-prefix-sum/README.md) | 基础 |
-| Dot Product | [reduce/04-dot-product](reduce/04-dot-product/README.md) | 基础 |
-| Row-wise Reduction / 行求和与最大值 | [reduce/05-row-reduction](reduce/05-row-reduction/README.md) | 基础 |
-| Row-wise Softmax / 按行 Softmax | [reduce/06-row-softmax](reduce/06-row-softmax/README.md) | 基础 |
-| Categorical Cross Entropy / 分类交叉熵 | [reduce/07-cross-entropy](reduce/07-cross-entropy/README.md) | 基础 |
-| Mean Squared Error / 均方误差 | [reduce/08-mse](reduce/08-mse/README.md) | 基础 |
+| Reduction | [01-reduction](02-reduce/01-reduction/README.md) | 基础 |
+| Softmax | [02-softmax](02-reduce/02-softmax/README.md) | 基础 |
+| Row-wise Reduction / 行求和与最大值 | [03-row-reduction](02-reduce/03-row-reduction/README.md) | 基础 |
+| Row-wise Softmax / 按行 Softmax | [04-row-softmax](02-reduce/04-row-softmax/README.md) | 面试追问 |
+| Categorical Cross Entropy / 分类交叉熵 | [05-cross-entropy](02-reduce/05-cross-entropy/README.md) | 基础 |
+| Mean Squared Error / 均方误差 | [06-mse](02-reduce/06-mse/README.md) | 基础 |
 
 ### [Normalization / 归一化](normalization/README.md)
 
@@ -91,15 +89,17 @@ CUDA 算子练习，共 **53 个题目 / 版本目录**，按计算方式分为 
 | AvgPool2d / 二维平均池化 | [stencil/05-avg-pool2d](stencil/05-avg-pool2d/README.md) | 专项 |
 | Depthwise Conv2d / 逐通道卷积 | [stencil/06-depthwise-conv2d](stencil/06-depthwise-conv2d/README.md) | 专项 |
 
-### [Attention / 注意力](attention/README.md)
+### [Attention / 注意力](03-attention/README.md)
 
 | 题目 | 目录 | 层级 |
 |---|---|---|
-| Softmax Attention / Naive | [attention/01-naive](attention/01-naive/README.md) | 基础 |
-| Softmax Attention / Online | [attention/02-online](attention/02-online/README.md) | 基础 |
-| Softmax Attention / Flash v2 | [attention/03-flash-v2](attention/03-flash-v2/README.md) | 基础 |
-| Causal Self-Attention / 因果自注意力 | [attention/04-causal-attention](attention/04-causal-attention/README.md) | 专项 |
-| Paged KV-Cache Attention / 分页解码 | [attention/05-paged-kv-attention](attention/05-paged-kv-attention/README.md) | 专项 |
+| Softmax Attention / Naive | [01-naive](03-attention/01-naive/README.md) | 基础 |
+| Softmax Attention / Flash v1 风格 | [02-flash-v1](03-attention/02-flash-v1/README.md) | 基础 |
+| Softmax Attention / Flash v2 | [03-flash-v2](03-attention/03-flash-v2/README.md) | 基础 |
+| Softmax Attention / Flash v3 风格 | [04-flash-v3](03-attention/04-flash-v3/README.md) | 专项 |
+| Causal Self-Attention / 因果自注意力 | [05-causal-attention](03-attention/05-causal-attention/README.md) | 专项 |
+| Paged KV-Cache Attention / 分页解码 | [06-paged-kv-attention](03-attention/06-paged-kv-attention/README.md) | 专项 |
+| RTX PRO 4500 Blackwell Attention | [07-blackwell-pro4500](03-attention/07-blackwell-pro4500/README.md) | 专项 |
 
 ### [Sort / 排序、选择与采样](sort/README.md)
 
