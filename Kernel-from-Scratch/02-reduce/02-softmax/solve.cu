@@ -1,20 +1,14 @@
-#include <cuda_runtime.h>
-
 #include "../reduce.cuh"
 
-constexpr int WARP_SIZE = 32;
+
 constexpr int TILE_THREADS = 256;
 constexpr int MAX_FUSED_THREADS = 512;
 constexpr int TILE_ITEMS = 8;
 constexpr int TILE_SIZE = TILE_THREADS * TILE_ITEMS;
 constexpr int MAX_N = 500000;
 
-constexpr int ceil_div(int n, int d) {
-    return (n + d - 1) / d;
-}
 
-constexpr int MAX_TILES = ceil_div(MAX_N, TILE_SIZE);
-static_assert(MAX_TILES <= TILE_THREADS);
+constexpr int MAX_TILES = CEIL(MAX_N, TILE_SIZE);
 
 struct SoftmaxStats {
     float maximum;
@@ -82,17 +76,17 @@ void solve(const float* input, float* output, int N) {
     constexpr int SHORT_ITEMS = 4;
     constexpr int FUSED_ITEMS = 16;
     if (N <= 1024) {
-        const int threads = WARP_SIZE * ceil_div(N, WARP_SIZE * SHORT_ITEMS);
+        const int threads = WARP_SIZE * CEIL(N, WARP_SIZE * SHORT_ITEMS);
         softmax_tile<SHORT_ITEMS><<<1, threads>>>(input, output, nullptr, N);
         return;
     }
     if (N <= MAX_FUSED_THREADS * FUSED_ITEMS) {
-        const int threads = WARP_SIZE * ceil_div(N, WARP_SIZE * FUSED_ITEMS);
+        const int threads = WARP_SIZE * CEIL(N, WARP_SIZE * FUSED_ITEMS);
         softmax_tile<FUSED_ITEMS><<<1, threads>>>(input, output, nullptr, N);
         return;
     }
 
-    const int tiles = ceil_div(N, TILE_SIZE);
+    const int tiles = CEIL(N, TILE_SIZE);
     static thread_local TileWorkspace scratch;
     softmax_tile<TILE_ITEMS><<<tiles, TILE_THREADS>>>(input, nullptr, scratch.data, N);
     normalize_tiles<<<tiles, TILE_THREADS>>>(input, output, scratch.data, N, tiles);

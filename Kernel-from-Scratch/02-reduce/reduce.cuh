@@ -2,6 +2,8 @@
 #include <cuda_runtime.h>
 #include <math_constants.h>
 
+#define CEIL(X, Y) (((X) + (Y) - 1) / (Y))
+
 constexpr int WARP_SIZE = 32;
 constexpr unsigned FULL_MASK = 0xffffffffu;
 
