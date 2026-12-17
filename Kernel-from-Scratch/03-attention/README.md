@@ -49,10 +49,11 @@ V1–V4 按论文中的前向优化思路组织，针对本地 RTX PRO 4500 和 
 
 ## 验证与计时
 
-在仓库根目录执行。脚本使用当前设备的默认 stream，先以 FP64 校验，再用 CUDA events 计时。
+使用 CUDA 13.0 时，可在仓库根目录运行 [`./cuda13.sh`](../../cuda13.sh) 自动配置和验证。只跑本模块可用 `./cuda13.sh Kernel-from-Scratch/03-attention/compare.py --all`。
+
+已有 CUDA 版 PyTorch 环境时，从仓库根目录执行以下命令。脚本使用当前设备的默认 stream，先以 FP64 校验，再用 CUDA events 计时。
 
 ```bash
-source .venv/bin/activate
 cd Kernel-from-Scratch/03-attention
 python 03-flash-v2/bench.py       # 单题
 python compare.py                 # Dense 七路 FP32 横评，另测 FP16、BF16

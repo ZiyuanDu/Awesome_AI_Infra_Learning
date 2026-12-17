@@ -19,7 +19,23 @@
 | [07 Permute](Kernel-from-Scratch/07-permute/README.md) | 数组反转、矩阵转置与交错合并 |
 | [08 Sort](Kernel-from-Scratch/08-sort/README.md) | Top-K、Top-p 采样与 MoE 路由 |
 
-## 运行示例
+## CUDA 13.0 一键验证
+
+在 Linux GPU 节点的仓库根目录运行。需要 NVIDIA 驱动、CUDA 13.0 Toolkit、兼容的 GCC/G++ 和计算能力 8.0 及以上的 GPU。默认使用 `/usr/local/cuda-13.0/bin/nvcc`，已设置的 `CUDA_HOME` 优先。
+
+```bash
+./cuda13.sh
+```
+
+脚本用 uv 创建独立的 `.venv-cu130`，安装 Python 3.12 和 [PyTorch 2.11.0 cu130](https://pytorch.org/get-started/previous-versions/#v2110)，然后用同一个 `nvcc` 编译并验证向量加法、行 Softmax 和七种 Attention 实现。首次运行需要联网下载依赖。若没有 uv，脚本会用 `python3 -m pip` 将 uv 安装到项目的 `.cache/uv`。无需激活环境，也不会修改 Shell 启动文件。
+
+```bash
+./cuda13.sh --setup                                      # 登录节点只准备依赖
+CUDA_HOME=/opt/cuda-13.0 CUDA_VISIBLE_DEVICES=0 ./cuda13.sh  # 自定义路径和 GPU
+./cuda13.sh Kernel-from-Scratch/03-attention/compare.py --all --long
+```
+
+## 使用已有环境
 
 准备好 NVIDIA GPU、CUDA Toolkit 和 CUDA 版 PyTorch 后，在仓库根目录运行以下命令。
 
